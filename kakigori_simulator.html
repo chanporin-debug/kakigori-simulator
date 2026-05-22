@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🍧 かき氷 原価シミュレーター</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+:root {
+  --pink: #FF6B9D;
+  --pink-light: #FFE8F2;
+  --pink-dark: #E0547F;
+  --green: #34C759;
+  --green-light: #D1F5D3;
+  --yellow: #FF9F0A;
+  --yellow-light: #FFF3CD;
+  --red: #FF3B30;
+  --red-light: #FFE0E0;
+  --bg: #F2F2F7;
+  --card: #FFFFFF;
+  --text: #1C1C1E;
+  --text2: #636366;
+  --text3: #8E8E93;
+  --border: #E5E5EA;
+  --blue: #007AFF;
+  --blue-light: #E3F0FF;
+}
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  max-width: 430px;
+  margin: 0 auto;
+  min-height: 100vh;
+  padding-bottom: 84px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---- HEADER ---- */
+.header {
+  background: white;
+  padding: 14px 20px 12px;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.header-left h1 { font-size: 19px; font-weight: 800; letter-spacing: -0.3px; }
+.header-left p { font-size: 11px; color: var(--text3); margin-top: 1px; }
+.header-badge {
+  background: var(--pink-light);
+  color: var(--pink);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 20px;
+}
+
+/* ---- BOTTOM NAV ---- */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 430px;
+  background: rgba(255,255,255,0.95);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid var(--border);
+  display: flex;
+  z-index: 100;
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+.nav-btn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 0 12px;
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: var(--text3);
+  font-size: 10px;
+  font-weight: 500;
+  gap: 3px;
+  transition: color 0.15s;
+  font-family: inherit;
+}
+.nav-btn .nav-icon { font-size: 24px; line-height: 1; }
+.nav-btn.active { color: var(--pink); }
+.nav-btn.active .nav-icon { transform: scale(1.1); transition: transform 0.2s; }
+
+/* ---- PAGES ---- */
+.page { display: none; animation: fadeIn 0.2s ease; }
+.page.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+.page-body { padding: 16px; }
+
+/* ---- SECTION TITLE ---- */
+.sec-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text3);
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  margin: 20px 0 8px;
+}
+.sec-title:first-child { margin-top: 4px; }
+
+/* ---- BANNER ---- */
+.banner {
+  background: var(--pink-light);
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.banner .b-icon { font-size: 20px; flex-shrink: 0; margin-top: 1px; }
+.banner p { font-size: 13px; color: #B0406A; line-height: 1.55; }
+.banner strong { font-weight: 700; }
+
+/* ---- CARDS ---- */
+.card {
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  overflow: hidden;
+}
+.card + .card { margin-top: 10px; }
+
+/* ---- MATERIAL ITEM ---- */
+.mat-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  margin-bottom: 10px;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.mat-item:active { opacity: 0.75; }
+.mat-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: var(--pink-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  flex-shrink: 0;
+}
+.mat-icon.prep-icon { background: var(--blue-light); }
+.mat-info { flex: 1; min-width: 0; }
+.mat-name { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mat-sub { font-size: 12px; color: var(--text3); margin-top: 2px; }
+.mat-unit-price { font-size: 13px; font-weight: 700; color: var(--pink); margin-top: 3px; }
+.mat-right { text-align: right; flex-shrink: 0; }
+.del-btn {
+  background: none;
+  border: none;
+  color: var(--red);
+  font-size: 18px;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 8px;
+  transition: background 0.15s;
+}
+.del-btn:active { background: var(--red-light); }
+.prep-tag {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  background: var(--blue-light);
+  color: var(--blue);
+  padding: 2px 7px;
+  border-radius: 8px;
+  margin-left: 5px;
+  vertical-align: middle;
+}
+
+/* ---- MENU CARD ---- */
+.menu-card {
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  margin-bottom: 10px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.menu-card:active { transform: scale(0.98); box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+.menu-card-inner { display: flex; align-items: center; gap: 14px; padding: 14px 16px; }
+.menu-emoji {
+  width: 58px;
+  height: 58px;
+  border-radius: 14px;
+  background: var(--pink-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  flex-shrink: 0;
+}
+.menu-info { flex: 1; min-width: 0; }
+.menu-name { font-size: 16px; font-weight: 700; }
+.menu-price-line { font-size: 12px; color: var(--text3); margin-top: 3px; }
+.menu-right { text-align: right; flex-shrink: 0; }
+
+/* ---- RATE BADGE ---- */
+.rate-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 11px;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 800;
+}
+.rate-great { background: var(--green-light); color: #1A7A2E; }
+.rate-ok    { background: var(--yellow-light); color: #7A5000; }
+.rate-warn  { background: var(--red-light); color: #B01010; }
+.rate-none  { background: var(--bg); color: var(--text3); }
+
+/* ---- BIG RATE ---- */
+.big-rate {
+  border-radius: 20px;
+  padding: 22px;
+  text-align: center;
+  margin-bottom: 14px;
+  transition: background 0.4s, color 0.4s;
+}
+.big-rate .rate-pct { font-size: 56px; font-weight: 900; line-height: 1; letter-spacing: -2px; }
+.big-rate .rate-lbl { font-size: 14px; margin-top: 6px; opacity: 0.85; font-weight: 600; }
+.big-rate.great { background: linear-gradient(135deg, #C9F5CF, #A0EDAB); color: #1A6B2A; }
+.big-rate.ok    { background: linear-gradient(135deg, #FFE9A0, #FFD060); color: #7A4F00; }
+.big-rate.warn  { background: linear-gradient(135deg, #FFD0D0, #FFB0A0); color: #A01010; }
+.big-rate.none  { background: var(--bg); color: var(--text3); }
+
+/* ---- RESULT GRID ---- */
+.result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.result-item {
+  background: var(--bg);
+  border-radius: 14px;
+  padding: 13px 10px;
+  text-align: center;
+}
+.result-item .r-label { font-size: 11px; color: var(--text3); margin-bottom: 4px; font-weight: 500; }
+.result-item .r-val { font-size: 20px; font-weight: 800; }
+.result-item.hl { background: var(--pink-light); }
+.result-item.hl .r-val { color: var(--pink-dark); }
+
+/* ---- SUGGEST PRICE ---- */
+.suggest-box {
+  background: var(--pink-light);
+  border-radius: 16px;
+  padding: 16px;
+  text-align: center;
+  margin-bottom: 14px;
+}
+.suggest-box .s-label { font-size: 12px; color: #B0406A; font-weight: 600; margin-bottom: 4px; }
+.suggest-box .s-price { font-size: 34px; font-weight: 900; color: var(--pink-dark); letter-spacing: -1px; }
+.suggest-box .s-note { font-size: 11px; color: #C05070; margin-top: 4px; }
+
+/* ---- INGREDIENT BREAKDOWN ---- */
+.ing-row {
+  display: flex;
+  align-items: center;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border);
+  gap: 10px;
+}
+.ing-row:last-child { border-bottom: none; }
+.ing-name { flex: 1; font-size: 14px; font-weight: 500; }
+.ing-meta { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.ing-cost { font-size: 14px; font-weight: 700; color: var(--pink-dark); flex-shrink: 0; }
+.ing-total {
+  border-top: 2px solid var(--border);
+  padding-top: 12px;
+  margin-top: 4px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.ing-total .t-label { font-size: 14px; font-weight: 700; }
+.ing-total .t-val { font-size: 20px; font-weight: 800; color: var(--pink); }
+
+/* ---- INPUT / FORM ---- */
+.inp-group { margin-bottom: 14px; }
+.inp-label { font-size: 13px; font-weight: 600; color: var(--text2); margin-bottom: 6px; display: block; }
+.inp-label span { font-weight: 400; color: var(--text3); font-size: 12px; }
+.inp-field {
+  width: 100%;
+  padding: 13px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  font-size: 16px;
+  background: var(--bg);
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.2s, background 0.2s;
+  font-family: inherit;
+  -webkit-appearance: none;
+}
+.inp-field:focus { border-color: var(--pink); background: white; }
+.inp-field::placeholder { color: var(--text3); }
+.sel-field {
+  width: 100%;
+  padding: 13px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  font-size: 16px;
+  background: var(--bg);
+  color: var(--text);
+  outline: none;
+  font-family: inherit;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238E8E93' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  padding-right: 36px;
+}
+.sel-field:focus { border-color: var(--pink); background-color: white; }
+
+/* ---- PREVIEW BOX ---- */
+.preview-box {
+  background: var(--pink-light);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+.preview-box .p-label { font-size: 12px; color: #B0406A; font-weight: 600; margin-bottom: 4px; }
+.preview-box .p-val { font-size: 20px; font-weight: 800; color: var(--pink-dark); }
+
+/* ---- BUTTONS ---- */
+.btn {
+  display: block;
+  width: 100%;
+  padding: 15px;
+  border-radius: 14px;
+  border: none;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.15s, transform 0.1s;
+  font-family: inherit;
+  text-align: center;
+}
+.btn:active { opacity: 0.8; transform: scale(0.98); }
+.btn-primary { background: var(--pink); color: white; }
+.btn-secondary { background: var(--pink-light); color: var(--pink-dark); }
+.btn-ghost { background: var(--bg); color: var(--text); }
+.btn-blue { background: var(--blue); color: white; }
+.btn-sm {
+  padding: 9px 16px;
+  border-radius: 10px;
+  font-size: 14px;
+  width: auto;
+  display: inline-block;
+}
+.btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+.btn-grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 6px; }
+
+/* ---- SHEET ---- */
+.sheet-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.45);
+  z-index: 200;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  animation: overlayIn 0.2s ease;
+}
+@keyframes overlayIn { from { background: rgba(0,0,0,0); } to { background: rgba(0,0,0,0.45); } }
+.sheet-overlay.open { display: flex; }
+.sheet {
+  background: white;
+  border-radius: 24px 24px 0 0;
+  padding: 12px 20px 28px;
+  width: 100%;
+  max-width: 430px;
+  max-height: 92vh;
+  overflow-y: auto;
+  animation: sheetIn 0.25s cubic-bezier(0.4,0,0.2,1);
+}
+@keyframes sheetIn { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.sheet-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 8px auto 18px; }
+.sheet-title { font-size: 18px; font-weight: 800; margin-bottom: 18px; letter-spacing: -0.3px; }
+
+/* ---- SIM INGREDIENT ROW ---- */
+.sim-ing-row {
+  background: var(--bg);
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sim-ing-info { flex: 1; min-width: 0; }
+.sim-ing-sel { width: 100%; margin-bottom: 6px; }
+.sim-ing-cost-label { font-size: 11px; color: var(--text3); font-weight: 500; }
+.sim-g-input {
+  width: 74px;
+  padding: 10px 8px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  font-size: 16px;
+  text-align: center;
+  background: white;
+  font-family: inherit;
+  outline: none;
+  flex-shrink: 0;
+}
+.sim-g-input:focus { border-color: var(--pink); }
+.sim-g-label { font-size: 12px; color: var(--text3); text-align: center; margin-top: 2px; }
+
+/* ---- PREP ROW ---- */
+.prep-ing-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.prep-ing-row .sel-field { flex: 1; }
+.prep-g-inp {
+  width: 80px;
+  padding: 13px 8px;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  font-size: 16px;
+  text-align: center;
+  background: var(--bg);
+  font-family: inherit;
+  outline: none;
+  flex-shrink: 0;
+}
+.prep-g-inp:focus { border-color: var(--pink); background: white; }
+
+/* ---- EMPTY STATE ---- */
+.empty {
+  text-align: center;
+  padding: 48px 20px;
+  color: var(--text3);
+}
+.empty .e-icon { font-size: 52px; margin-bottom: 14px; }
+.empty p { font-size: 14px; line-height: 1.65; }
+
+/* ---- COMPARE ---- */
+.compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.compare-col {
+  background: white;
+  border-radius: 16px;
+  padding: 14px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+}
+.compare-col .col-title { font-size: 13px; font-weight: 700; margin-bottom: 10px; color: var(--text2); }
+
+/* ---- SCROLLABLE CONTENT ---- */
+.scroll-content { -webkit-overflow-scrolling: touch; }
+
+/* ---- TOGGLE ---- */
+.toggle-group {
+  display: flex;
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 3px;
+  margin-bottom: 16px;
+}
+.tgl-btn {
+  flex: 1;
+  padding: 9px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text3);
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.2s;
+}
+.tgl-btn.active {
+  background: white;
+  color: var(--text);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+}
+
+/* ---- SEPARATOR ---- */
+hr.sep { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+
+/* Scrollbar hide */
+::-webkit-scrollbar { display: none; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-left">
+    <h1>🍧 原価シミュレーター</h1>
+    <p>かき氷メニュー開発ツール</p>
+  </div>
+  <div class="header-badge">MVP ver.1</div>
+</header>
+
+<!-- ========== PAGE: 材料マスタ ========== -->
+<div id="page-master" class="page active">
+  <div class="page-body">
+    <div class="banner">
+      <span class="b-icon">💡</span>
+      <p>仕入価格・内容量を入力するだけで <strong>1g単価を自動計算</strong>。ロス率も加味します。</p>
+    </div>
+
+    <div class="toggle-group">
+      <button class="tgl-btn active" onclick="masterFilter('all',this)">すべて</button>
+      <button class="tgl-btn" onclick="masterFilter('material',this)">食材</button>
+      <button class="tgl-btn" onclick="masterFilter('prep',this)">仕込み品</button>
+    </div>
+
+    <div class="sec-title">登録済み材料</div>
+    <div id="master-list"></div>
+    <button class="btn btn-primary" onclick="openSheet('sheet-mat')" style="margin-top:6px;">＋ 食材を追加する</button>
+  </div>
+</div>
+
+<!-- ========== PAGE: 仕込み ========== -->
+<div id="page-prep" class="page">
+  <div class="page-body">
+    <div class="banner">
+      <span class="b-icon">🫙</span>
+      <p><strong>桃ソース・シロップ</strong>など複数材料を合わせた仕込み品の原価を計算。メニューでも素材として使えます。</p>
+    </div>
+
+    <div class="sec-title">仕込み品リスト</div>
+    <div id="prep-list"></div>
+    <button class="btn btn-primary" onclick="openSheet('sheet-prep')" style="margin-top:6px;">＋ 仕込みを登録する</button>
+  </div>
+</div>
+
+<!-- ========== PAGE: メニュー ========== -->
+<div id="page-menu" class="page">
+  <div class="page-body">
+    <div class="sec-title">開発中メニュー</div>
+    <div id="menu-list"></div>
+    <div class="btn-grid" style="margin-top:6px;">
+      <button class="btn btn-primary" onclick="openNewMenu()">＋ 新メニューを作る</button>
+      <button class="btn btn-secondary" onclick="openSheet('sheet-compare')">⚖️ 案を比較する</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== PAGE: シミュレーター詳細 ========== -->
+<div id="page-sim" class="page">
+  <div class="page-body" id="sim-body"></div>
+</div>
+
+<!-- ========== BOTTOM NAV ========== -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" onclick="showPage('master',this)">
+    <span class="nav-icon">🥄</span>食材
+  </button>
+  <button class="nav-btn" onclick="showPage('prep',this)">
+    <span class="nav-icon">🫙</span>仕込み
+  </button>
+  <button class="nav-btn" onclick="showPage('menu',this)">
+    <span class="nav-icon">🍧</span>メニュー
+  </button>
+</nav>
+
+
+<!-- ======================================================
+  SHEETS
+====================================================== -->
+
+<!-- 食材追加シート -->
+<div class="sheet-overlay" id="sheet-mat" onclick="overlayClose(event,'sheet-mat')">
+  <div class="sheet scroll-content">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">食材を登録</div>
+
+    <div class="inp-group">
+      <label class="inp-label">食材名</label>
+      <input class="inp-field" id="mat-name" placeholder="例：桃（山梨産）" type="text">
+    </div>
+    <div class="inp-group">
+      <label class="inp-label">仕入価格 <span>（円）</span></label>
+      <input class="inp-field" id="mat-price" placeholder="例：2800" type="number" inputmode="decimal" oninput="calcMatPreview()">
+    </div>
+    <div class="inp-group">
+      <label class="inp-label">内容量</label>
+      <div style="display:flex; gap:8px;">
+        <input class="inp-field" id="mat-amount" placeholder="例：2000" type="number" inputmode="decimal" oninput="calcMatPreview()" style="flex:1;">
+        <select class="sel-field" id="mat-unit" style="width:90px; flex:none;" onchange="calcMatPreview()">
+          <option value="g">g</option>
+          <option value="ml">ml</option>
+          <option value="個">個</option>
+        </select>
+      </div>
+    </div>
+    <div class="inp-group">
+      <label class="inp-label">ロス率 <span>（%） ※皮・種などの廃棄分</span></label>
+      <input class="inp-field" id="mat-loss" placeholder="例：15" type="number" inputmode="decimal" value="0" oninput="calcMatPreview()">
+    </div>
+
+    <div class="preview-box">
+      <div class="p-label">🔢 自動計算プレビュー</div>
+      <div class="p-val" id="mat-preview">入力すると自動計算されます</div>
+    </div>
+
+    <div class="btn-grid">
+      <button class="btn btn-ghost" onclick="closeSheet('sheet-mat')">キャンセル</button>
+      <button class="btn btn-primary" onclick="saveMat()">登録する</button>
+    </div>
+  </div>
+</div>
+
+<!-- 仕込み追加シート -->
+<div class="sheet-overlay" id="sheet-prep" onclick="overlayClose(event,'sheet-prep')">
+  <div class="sheet scroll-content">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">仕込みを登録</div>
+
+    <div class="inp-group">
+      <label class="inp-label">仕込み名</label>
+      <input class="inp-field" id="prep-name" placeholder="例：桃ソース" type="text">
+    </div>
+
+    <div class="sec-title" style="margin-top:4px;">使用した食材</div>
+    <div id="prep-ings"></div>
+    <button class="btn btn-secondary btn-sm" onclick="addPrepIng()" style="margin-bottom:14px;">＋ 食材を追加</button>
+
+    <div class="inp-group">
+      <label class="inp-label">仕込み後の総出来量 <span>（g）</span></label>
+      <input class="inp-field" id="prep-yield" placeholder="例：2200" type="number" inputmode="decimal" oninput="calcPrepPreview()">
+    </div>
+
+    <div class="preview-box">
+      <div class="p-label">🫙 仕込み品 1g あたりの原価</div>
+      <div class="p-val" id="prep-preview">食材を入力してください</div>
+    </div>
+
+    <div class="btn-grid">
+      <button class="btn btn-ghost" onclick="closeSheet('sheet-prep')">キャンセル</button>
+      <button class="btn btn-primary" onclick="savePrep()">登録する</button>
+    </div>
+  </div>
+</div>
+
+<!-- メニュー追加/編集シート -->
+<div class="sheet-overlay" id="sheet-menu" onclick="overlayClose(event,'sheet-menu')">
+  <div class="sheet scroll-content">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title" id="menu-sheet-title">新メニューを開発</div>
+
+    <div class="inp-group">
+      <label class="inp-label">メニュー名</label>
+      <input class="inp-field" id="mn-name" placeholder="例：白桃のかき氷" type="text">
+    </div>
+    <div class="inp-group">
+      <label class="inp-label">販売予定価格 <span>（円）</span></label>
+      <input class="inp-field" id="mn-price" placeholder="例：1800" type="number" inputmode="decimal" oninput="calcMenuPreview()">
+    </div>
+    <div class="inp-group">
+      <label class="inp-label">目標原価率 <span>（%）</span></label>
+      <input class="inp-field" id="mn-target" placeholder="30" type="number" inputmode="decimal" value="30" oninput="calcMenuPreview()">
+    </div>
+
+    <div class="sec-title" style="margin-top:4px;">使用材料</div>
+    <div id="mn-ings"></div>
+    <button class="btn btn-secondary btn-sm" onclick="addMenuIng()" style="margin-bottom:14px;">＋ 材料を追加</button>
+
+    <div id="mn-preview" style="margin-bottom:16px;"></div>
+
+    <div class="btn-grid">
+      <button class="btn btn-ghost" onclick="closeSheet('sheet-menu')">キャンセル</button>
+      <button class="btn btn-primary" onclick="saveMenu()">保存する</button>
+    </div>
+  </div>
+</div>
+
+<!-- 比較シート -->
+<div class="sheet-overlay" id="sheet-compare" onclick="overlayClose(event,'sheet-compare')">
+  <div class="sheet scroll-content">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">⚖️ メニュー比較</div>
+    <p style="font-size:13px; color:var(--text3); margin-bottom:16px;">2つのメニューを選んで原価率を比較できます</p>
+    <div class="inp-group">
+      <label class="inp-label">A案</label>
+      <select class="sel-field" id="cmp-a" onchange="renderCompare()">
+        <option value="">メニューを選択...</option>
+      </select>
+    </div>
+    <div class="inp-group">
+      <label class="inp-label">B案</label>
+      <select class="sel-field" id="cmp-b" onchange="renderCompare()">
+        <option value="">メニューを選択...</option>
+      </select>
+    </div>
+    <div id="cmp-result"></div>
+    <button class="btn btn-ghost" onclick="closeSheet('sheet-compare')" style="margin-top:8px;">閉じる</button>
+  </div>
+</div>
+
+
+<!-- ======================================================
+  JAVASCRIPT
+====================================================== -->
+<script>
+// ===== DATA =====
+let materials = [
+  { id:1,  name:'桃（山梨産）',       price:2800, amount:2000, unit:'g',  loss:15, type:'material' },
+  { id:2,  name:'かき氷用氷',         price:500,  amount:5000, unit:'g',  loss:0,  type:'material' },
+  { id:3,  name:'牛乳',               price:180,  amount:1000, unit:'ml', loss:0,  type:'material' },
+  { id:4,  name:'砂糖',               price:200,  amount:1000, unit:'g',  loss:0,  type:'material' },
+  { id:5,  name:'練乳',               price:250,  amount:130,  unit:'g',  loss:0,  type:'material' },
+  { id:6,  name:'宇治抹茶粉',         price:1200, amount:100,  unit:'g',  loss:0,  type:'material' },
+  { id:7,  name:'佐藤錦（さくらんぼ）', price:3000, amount:500,  unit:'g',  loss:10, type:'material' },
+  { id:8,  name:'アメリカンチェリー', price:800,  amount:500,  unit:'g',  loss:10, type:'material' },
+  { id:9,  name:'あずき',             price:400,  amount:500,  unit:'g',  loss:0,  type:'material' },
+  { id:10, name:'レモン果汁',         price:300,  amount:200,  unit:'ml', loss:0,  type:'material' },
+];
+
+let preps = [
+  { id:101, name:'桃ソース', ingredients:[{matId:1,grams:2000},{matId:4,grams:200},{matId:10,grams:50}], yield:2100, type:'prep' },
+  { id:102, name:'抹茶シロップ', ingredients:[{matId:6,grams:50},{matId:4,grams:200},{matId:3,grams:300}], yield:500, type:'prep' },
+];
+
+let menus = [
+  { id:201, name:'白桃のかき氷',   price:1800, target:30, ings:[{matId:2,g:300},{matId:101,g:80},{matId:5,g:30}] },
+  { id:202, name:'宇治金時かき氷', price:1500, target:30, ings:[{matId:2,g:300},{matId:102,g:60},{matId:9,g:50}] },
+];
+
+let nextId = 300;
+let editMenuId = null;
+let masterFilterMode = 'all';
+let prepIngIdx = 0;
+let menuIngIdx = 0;
+
+// ===== CORE CALC =====
+function unitPrice(item) {
+  if (item.type === 'prep') {
+    const total = item.ingredients.reduce((s, i) => {
+      const m = findMat(i.matId); return s + (m ? unitPrice(m) * i.grams : 0);
+    }, 0);
+    return item.yield > 0 ? total / item.yield : 0;
+  }
+  const usable = item.amount * (1 - item.loss / 100);
+  return usable > 0 ? item.price / usable : 0;
+}
+
+function findMat(id) {
+  return materials.find(m => m.id === id) || preps.find(p => p.id === id) || null;
+}
+
+function allMats() { return [...materials, ...preps.map(p=>({...p, unit:'g'}))]; }
+
+function calcMenuCost(menu) {
+  return menu.ings.reduce((s, i) => {
+    const m = findMat(i.matId); return s + (m ? unitPrice(m) * i.g : 0);
+  }, 0);
+}
+
+function rateClass(r) {
+  if (r <= 0)  return 'none';
+  if (r <= 25) return 'great';
+  if (r <= 35) return 'ok';
+  return 'warn';
+}
+
+function rateLbl(r) {
+  if (!r || r <= 0) return '—';
+  if (r <= 25) return '✅ 優秀';
+  if (r <= 35) return '⚡ 良好';
+  return '⚠️ 要検討';
+}
+
+function emojiFor(name) {
+  if (/桃/.test(name))               return '🍑';
+  if (/抹茶|お茶|緑茶/.test(name))   return '🍵';
+  if (/さくらんぼ|佐藤錦|チェリー/.test(name)) return '🍒';
+  if (/氷/.test(name))               return '🧊';
+  if (/牛乳|ミルク|練乳/.test(name)) return '🥛';
+  if (/砂糖/.test(name))             return '🍬';
+  if (/苺|いちご/.test(name))        return '🍓';
+  if (/レモン/.test(name))           return '🍋';
+  if (/ソース|シロップ|仕込/.test(name)) return '🫙';
+  if (/あずき|小豆/.test(name))      return '🫘';
+  if (/抹茶/.test(name))             return '🍵';
+  return '🍧';
+}
+
+function fmt(n, d=0) { return n.toLocaleString('ja-JP', {maximumFractionDigits:d}); }
+
+// ===== PAGE NAV =====
+function showPage(page, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  btn.classList.add('active');
+  if (page === 'master') renderMaster();
+  if (page === 'prep')   renderPreps();
+  if (page === 'menu')   renderMenus();
+}
+
+function backToMenus() {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-menu').classList.add('active');
+  document.querySelectorAll('.nav-btn')[2].classList.add('active');
+  renderMenus();
+}
+
+// ===== MASTER RENDER =====
+let masterMode = 'all';
+function masterFilter(mode, btn) {
+  masterMode = mode;
+  document.querySelectorAll('.tgl-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderMaster();
+}
+
+function renderMaster() {
+  const list = document.getElementById('master-list');
+  let items = masterMode === 'prep' ? preps.map(p=>({...p,unit:'g'}))
+            : masterMode === 'material' ? materials
+            : allMats();
+
+  if (!items.length) {
+    list.innerHTML = `<div class="empty"><div class="e-icon">🥄</div><p>まだ材料が登録されていません</p></div>`;
+    return;
+  }
+  list.innerHTML = items.map(m => {
+    const up = unitPrice(m);
+    const isPrep = m.type === 'prep';
+    return `
+    <div class="mat-item">
+      <div class="mat-icon ${isPrep?'prep-icon':''}">${emojiFor(m.name)}</div>
+      <div class="mat-info">
+        <div class="mat-name">${m.name}${isPrep ? '<span class="prep-tag">仕込み</span>' : ''}</div>
+        <div class="mat-sub">${isPrep
+          ? `総原価 ¥${fmt(m.ingredients.reduce((s,i)=>{const mat=findMat(i.matId);return s+(mat?unitPrice(mat)*i.grams:0)},0),0)}`
+          : `¥${fmt(m.price)} / ${fmt(m.amount)}${m.unit}${m.loss>0?' (ロス'+m.loss+'%)':''}`}</div>
+        <div class="mat-unit-price">1g単価 ¥${up.toFixed(2)}</div>
+      </div>
+      ${!isPrep ? `<button class="del-btn" onclick="delMat(${m.id})">🗑</button>` : ''}
+    </div>`;
+  }).join('');
+}
+
+// ===== PREP RENDER =====
+function renderPreps() {
+  const list = document.getElementById('prep-list');
+  if (!preps.length) {
+    list.innerHTML = `<div class="empty"><div class="e-icon">🫙</div><p>まだ仕込みが登録されていません</p></div>`;
+    return;
+  }
+  list.innerHTML = preps.map(p => {
+    const up = unitPrice(p);
+    const totalCost = p.ingredients.reduce((s,i)=>{const m=findMat(i.matId);return s+(m?unitPrice(m)*i.grams:0);},0);
+    return `
+    <div class="mat-item">
+      <div class="mat-icon prep-icon">🫙</div>
+      <div class="mat-info">
+        <div class="mat-name">${p.name}</div>
+        <div class="mat-sub">総原価 ¥${fmt(totalCost,0)} → 出来量 ${p.yield}g</div>
+        <div class="mat-unit-price">1g単価 ¥${up.toFixed(2)}</div>
+      </div>
+      <button class="del-btn" onclick="delPrep(${p.id})">🗑</button>
+    </div>`;
+  }).join('');
+}
+
+// ===== MENU RENDER =====
+function renderMenus() {
+  const list = document.getElementById('menu-list');
+  if (!menus.length) {
+    list.innerHTML = `<div class="empty"><div class="e-icon">🍧</div><p>まだメニューがありません<br>「新メニューを作る」から<br>開発を始めましょう！</p></div>`;
+    return;
+  }
+  list.innerHTML = menus.map(m => {
+    const cost = calcMenuCost(m);
+    const rate = m.price > 0 ? (cost/m.price*100) : 0;
+    const rc = rateClass(rate);
+    const bcls = rc==='great'?'rate-great':rc==='ok'?'rate-ok':rc==='warn'?'rate-warn':'rate-none';
+    return `
+    <div class="menu-card" onclick="openSim(${m.id})">
+      <div class="menu-card-inner">
+        <div class="menu-emoji">${emojiFor(m.name)}</div>
+        <div class="menu-info">
+          <div class="menu-name">${m.name}</div>
+          <div class="menu-price-line">販売 ¥${fmt(m.price)} / 原価 ¥${fmt(cost,0)}</div>
+        </div>
+        <div class="menu-right">
+          <div class="rate-badge ${bcls}">${rate>0?rate.toFixed(1)+'%':'—'}</div>
+          <div style="font-size:10px;color:var(--text3);margin-top:4px;">${rateLbl(rate)}</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ===== SIM DETAIL =====
+function openSim(menuId) {
+  const m = menus.find(x => x.id === menuId);
+  if (!m) return;
+  renderSimBody(m);
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-sim').classList.add('active');
+}
+
+function renderSimBody(m) {
+  const cost = calcMenuCost(m);
+  const rate = m.price > 0 ? (cost/m.price*100) : 0;
+  const gross = m.price - cost;
+  const sugg = m.target > 0 ? Math.ceil(cost/(m.target/100)/10)*10 : 0;
+  const rc = rateClass(rate);
+  const ingRows = m.ings.map(ing => {
+    const mat = findMat(ing.matId);
+    if (!mat) return '';
+    const c = unitPrice(mat) * ing.g;
+    return `
+    <div class="ing-row">
+      <div>
+        <div class="ing-name">${mat.name}${mat.type==='prep'?'<span class="prep-tag">仕込み</span>':''}</div>
+        <div class="ing-meta">${ing.g}g × ¥${unitPrice(mat).toFixed(2)}/g</div>
+      </div>
+      <div class="ing-cost">¥${fmt(c,0)}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('sim-body').innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+      <button onclick="backToMenus()" style="background:none;border:none;font-size:26px;cursor:pointer;color:var(--pink);padding:0 4px 0 0;">←</button>
+      <div>
+        <div style="font-size:20px;font-weight:800;">${m.name}</div>
+        <div style="font-size:12px;color:var(--text3);">販売価格 ¥${fmt(m.price)}</div>
+      </div>
+    </div>
+
+    <div class="big-rate ${rc}">
+      <div class="rate-pct">${rate>0?rate.toFixed(1)+'%':'—'}</div>
+      <div class="rate-lbl">原価率 ${rateLbl(rate)}</div>
+    </div>
+
+    <div class="result-grid">
+      <div class="result-item hl">
+        <div class="r-label">総原価</div>
+        <div class="r-val">¥${fmt(cost,0)}</div>
+      </div>
+      <div class="result-item">
+        <div class="r-label">粗利（1杯）</div>
+        <div class="r-val" style="color:${gross>=0?'var(--green)':'var(--red)'};">¥${fmt(gross,0)}</div>
+      </div>
+    </div>
+
+    <div class="suggest-box">
+      <div class="s-label">推奨販売価格（目標原価率 ${m.target}%）</div>
+      <div class="s-price">¥${sugg > 0 ? fmt(sugg) : '—'}</div>
+      <div class="s-note">現在の設定価格との差：${sugg>0?(m.price>=sugg?'✅ 目標達成中':`▲ ¥${fmt(m.price-sugg,0)} 不足`):'—'}</div>
+    </div>
+
+    <div class="sec-title">材料内訳</div>
+    <div class="card" style="padding:16px;">
+      ${ingRows}
+      <div class="ing-total">
+        <div class="t-label">合計原価</div>
+        <div class="t-val">¥${fmt(cost,0)}</div>
+      </div>
+    </div>
+
+    <div class="btn-grid" style="margin-top:14px;">
+      <button class="btn btn-ghost" onclick="duplicateMenu(${m.id})">📋 複製して改良</button>
+      <button class="btn btn-secondary" onclick="startEditMenu(${m.id})">✏️ 編集する</button>
+    </div>
+  `;
+}
+
+// ===== MAT SHEET =====
+function calcMatPreview() {
+  const price  = parseFloat(document.getElementById('mat-price').value) || 0;
+  const amount = parseFloat(document.getElementById('mat-amount').value) || 0;
+  const loss   = parseFloat(document.getElementById('mat-loss').value) || 0;
+  const unit   = document.getElementById('mat-unit').value;
+  if (price > 0 && amount > 0) {
+    const usable = amount * (1 - loss/100);
+    const up = price / usable;
+    document.getElementById('mat-preview').textContent = `1${unit} あたり ¥${up.toFixed(2)}`;
+  } else {
+    document.getElementById('mat-preview').textContent = '入力すると自動計算されます';
+  }
+}
+
+function saveMat() {
+  const name   = document.getElementById('mat-name').value.trim();
+  const price  = parseFloat(document.getElementById('mat-price').value);
+  const amount = parseFloat(document.getElementById('mat-amount').value);
+  const unit   = document.getElementById('mat-unit').value;
+  const loss   = parseFloat(document.getElementById('mat-loss').value) || 0;
+  if (!name || !price || !amount) { alert('材料名・仕入価格・内容量は必須です'); return; }
+  materials.push({ id:nextId++, name, price, amount, unit, loss, type:'material' });
+  closeSheet('sheet-mat');
+  renderMaster();
+}
+
+function delMat(id) {
+  if (!confirm('この食材を削除しますか？')) return;
+  materials = materials.filter(m => m.id !== id);
+  renderMaster();
+}
+
+// ===== PREP SHEET =====
+prepIngIdx = 0;
+
+function addPrepIng() {
+  const i = prepIngIdx++;
+  const opts = materials.map(m =>
+    `<option value="${m.id}">${m.name} (¥${unitPrice(m).toFixed(2)}/${m.unit})</option>`
+  ).join('');
+  const div = document.createElement('div');
+  div.className = 'prep-ing-row';
+  div.id = `pi-${i}`;
+  div.innerHTML = `
+    <select class="sel-field" id="pi-mat-${i}" onchange="calcPrepPreview()">${opts}</select>
+    <input class="prep-g-inp" id="pi-g-${i}" type="number" inputmode="decimal" placeholder="g" oninput="calcPrepPreview()">
+    <button class="del-btn" onclick="rmPrepIng(${i})">✕</button>
+  `;
+  document.getElementById('prep-ings').appendChild(div);
+}
+
+function rmPrepIng(i) {
+  const el = document.getElementById(`pi-${i}`);
+  if (el) { el.remove(); calcPrepPreview(); }
+}
+
+function calcPrepPreview() {
+  let total = 0;
+  for (let i = 0; i < prepIngIdx; i++) {
+    const sel = document.getElementById(`pi-mat-${i}`);
+    const gEl = document.getElementById(`pi-g-${i}`);
+    if (!sel || !gEl) continue;
+    const m = findMat(parseInt(sel.value));
+    const g = parseFloat(gEl.value) || 0;
+    if (m) total += unitPrice(m) * g;
+  }
+  const yld = parseFloat(document.getElementById('prep-yield').value) || 0;
+  const el  = document.getElementById('prep-preview');
+  if (yld > 0) {
+    el.textContent = `¥${(total/yld).toFixed(2)} / g（総原価 ¥${fmt(total,0)}）`;
+  } else {
+    el.textContent = `総原価 ¥${fmt(total,0)}（出来量を入力してください）`;
+  }
+}
+
+function savePrep() {
+  const name = document.getElementById('prep-name').value.trim();
+  const yld  = parseFloat(document.getElementById('prep-yield').value);
+  if (!name || !yld) { alert('仕込み名と出来量を入力してください'); return; }
+  const ings = [];
+  for (let i = 0; i < prepIngIdx; i++) {
+    const sel = document.getElementById(`pi-mat-${i}`);
+    const gEl = document.getElementById(`pi-g-${i}`);
+    if (!sel || !gEl) continue;
+    const g = parseFloat(gEl.value) || 0;
+    if (g > 0) ings.push({ matId:parseInt(sel.value), grams:g });
+  }
+  if (!ings.length) { alert('食材を1つ以上追加してください'); return; }
+  preps.push({ id:nextId++, name, ingredients:ings, yield:yld, type:'prep' });
+  closeSheet('sheet-prep');
+  renderPreps();
+}
+
+function delPrep(id) {
+  if (!confirm('この仕込みを削除しますか？')) return;
+  preps = preps.filter(p => p.id !== id);
+  renderPreps();
+}
+
+// ===== MENU SHEET =====
+menuIngIdx = 0;
+
+function openNewMenu() {
+  editMenuId = null;
+  document.getElementById('menu-sheet-title').textContent = '新メニューを開発';
+  document.getElementById('mn-name').value = '';
+  document.getElementById('mn-price').value = '';
+  document.getElementById('mn-target').value = '30';
+  menuIngIdx = 0;
+  document.getElementById('mn-ings').innerHTML = '';
+  document.getElementById('mn-preview').innerHTML = '';
+  openSheet('sheet-menu');
+  addMenuIng();
+}
+
+function startEditMenu(id) {
+  const m = menus.find(x => x.id === id);
+  if (!m) return;
+  editMenuId = id;
+  document.getElementById('menu-sheet-title').textContent = 'メニューを編集';
+  document.getElementById('mn-name').value = m.name;
+  document.getElementById('mn-price').value = m.price;
+  document.getElementById('mn-target').value = m.target;
+  menuIngIdx = 0;
+  document.getElementById('mn-ings').innerHTML = '';
+  document.getElementById('mn-preview').innerHTML = '';
+  openSheet('sheet-menu');
+  m.ings.forEach(ing => addMenuIng(ing));
+  calcMenuPreview();
+}
+
+function addMenuIng(preset=null) {
+  const i = menuIngIdx++;
+  const opts = allMats().map(m => {
+    const tag = m.type==='prep' ? ' [仕込み]' : '';
+    const sel = preset && m.id === preset.matId ? 'selected' : '';
+    return `<option value="${m.id}" ${sel}>${m.name}${tag} (¥${unitPrice(m).toFixed(2)}/g)</option>`;
+  }).join('');
+  const div = document.createElement('div');
+  div.className = 'sim-ing-row';
+  div.id = `mi-${i}`;
+  div.innerHTML = `
+    <div class="sim-ing-info">
+      <select class="sel-field sim-ing-sel" id="mi-mat-${i}" onchange="calcMenuPreview()">${opts}</select>
+      <div class="sim-ing-cost-label" id="mi-cost-${i}">— 円</div>
+    </div>
+    <div style="text-align:center;">
+      <input class="sim-g-input" id="mi-g-${i}" type="number" inputmode="decimal" placeholder="0" value="${preset?preset.g:''}" oninput="calcMenuPreview()">
+      <div class="sim-g-label">g</div>
+    </div>
+    <button class="del-btn" onclick="rmMenuIng(${i})">✕</button>
+  `;
+  document.getElementById('mn-ings').appendChild(div);
+  if (preset) calcMenuPreview();
+}
+
+function rmMenuIng(i) {
+  const el = document.getElementById(`mi-${i}`);
+  if (el) { el.remove(); calcMenuPreview(); }
+}
+
+function calcMenuPreview() {
+  let totalCost = 0;
+  for (let i = 0; i < menuIngIdx; i++) {
+    const sel = document.getElementById(`mi-mat-${i}`);
+    const gEl = document.getElementById(`mi-g-${i}`);
+    const lbl = document.getElementById(`mi-cost-${i}`);
+    if (!sel || !gEl) continue;
+    const m = findMat(parseInt(sel.value));
+    const g = parseFloat(gEl.value) || 0;
+    if (m) {
+      const c = unitPrice(m) * g;
+      if (lbl) lbl.textContent = g > 0 ? `原価 ¥${fmt(c,0)}` : '— 円';
+      totalCost += c;
+    }
+  }
+  const price  = parseFloat(document.getElementById('mn-price').value) || 0;
+  const target = parseFloat(document.getElementById('mn-target').value) || 30;
+  const rate   = price > 0 ? (totalCost/price*100) : 0;
+  const gross  = price - totalCost;
+  const sugg   = target > 0 ? Math.ceil(totalCost/(target/100)/10)*10 : 0;
+  const rc     = rateClass(rate);
+
+  document.getElementById('mn-preview').innerHTML = `
+    <div class="big-rate ${rc}">
+      <div class="rate-pct">${price>0?rate.toFixed(1)+'%':'—'}</div>
+      <div class="rate-lbl">原価率 ${rateLbl(rate)}</div>
+    </div>
+    <div class="result-grid">
+      <div class="result-item hl">
+        <div class="r-label">総原価</div>
+        <div class="r-val">¥${fmt(totalCost,0)}</div>
+      </div>
+      <div class="result-item">
+        <div class="r-label">粗利</div>
+        <div class="r-val" style="color:${gross>=0?'var(--green)':'var(--red)'};">¥${fmt(gross,0)}</div>
+      </div>
+    </div>
+    <div class="suggest-box">
+      <div class="s-label">推奨販売価格（目標原価率 ${target}%）</div>
+      <div class="s-price">¥${sugg>0?fmt(sugg):'—'}</div>
+    </div>
+  `;
+}
+
+function saveMenu() {
+  const name   = document.getElementById('mn-name').value.trim();
+  const price  = parseFloat(document.getElementById('mn-price').value) || 0;
+  const target = parseFloat(document.getElementById('mn-target').value) || 30;
+  if (!name) { alert('メニュー名を入力してください'); return; }
+  const ings = [];
+  for (let i = 0; i < menuIngIdx; i++) {
+    const sel = document.getElementById(`mi-mat-${i}`);
+    const gEl = document.getElementById(`mi-g-${i}`);
+    if (!sel || !gEl) continue;
+    const g = parseFloat(gEl.value) || 0;
+    if (g > 0) ings.push({ matId:parseInt(sel.value), g });
+  }
+  if (!ings.length) { alert('材料を1つ以上追加してください'); return; }
+
+  if (editMenuId) {
+    const idx = menus.findIndex(m => m.id === editMenuId);
+    if (idx >= 0) menus[idx] = { id:editMenuId, name, price, target, ings };
+  } else {
+    menus.push({ id:nextId++, name, price, target, ings });
+  }
+  closeSheet('sheet-menu');
+  renderMenus();
+  if (editMenuId) {
+    const updated = menus.find(m => m.id === editMenuId);
+    if (updated) { renderSimBody(updated); showPage_sim(); }
+    editMenuId = null;
+  }
+}
+
+function showPage_sim() {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-sim').classList.add('active');
+}
+
+function duplicateMenu(id) {
+  const m = menus.find(x => x.id === id);
+  if (!m) return;
+  const copy = { ...m, id:nextId++, name:m.name+'（改良案）', ings:[...m.ings.map(i=>({...i}))] };
+  menus.push(copy);
+  renderMenus();
+  backToMenus();
+}
+
+// ===== COMPARE =====
+function openSheet(id) {
+  if (id === 'sheet-compare') populateCompareSelects();
+  if (id === 'sheet-prep') {
+    document.getElementById('prep-name').value = '';
+    document.getElementById('prep-yield').value = '';
+    document.getElementById('prep-preview').textContent = '食材を入力してください';
+    prepIngIdx = 0;
+    document.getElementById('prep-ings').innerHTML = '';
+    addPrepIng();
+  }
+  document.getElementById(id).classList.add('open');
+}
+
+function closeSheet(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+function overlayClose(e, id) {
+  if (e.target === document.getElementById(id)) closeSheet(id);
+}
+
+function populateCompareSelects() {
+  const opts = `<option value="">選択してください...</option>` +
+    menus.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+  document.getElementById('cmp-a').innerHTML = opts;
+  document.getElementById('cmp-b').innerHTML = opts;
+  document.getElementById('cmp-result').innerHTML = '';
+}
+
+function renderCompare() {
+  const idA = parseInt(document.getElementById('cmp-a').value);
+  const idB = parseInt(document.getElementById('cmp-b').value);
+  if (!idA || !idB || idA === idB) {
+    document.getElementById('cmp-result').innerHTML = '';
+    return;
+  }
+  const a = menus.find(m=>m.id===idA);
+  const b = menus.find(m=>m.id===idB);
+  if (!a || !b) return;
+
+  const ac = calcMenuCost(a), bc = calcMenuCost(b);
+  const ar = a.price>0?(ac/a.price*100):0, br = b.price>0?(bc/b.price*100):0;
+  const ag = a.price-ac, bg = b.price-bc;
+
+  function col(menu, cost, rate, gross) {
+    const rc = rateClass(rate);
+    const bc2 = rc==='great'?'rate-great':rc==='ok'?'rate-ok':rc==='warn'?'rate-warn':'rate-none';
+    return `
+    <div style="background:var(--bg);border-radius:14px;padding:14px;text-align:center;">
+      <div style="font-size:14px;font-weight:700;margin-bottom:10px;">${menu.name}</div>
+      <div class="rate-badge ${bc2}" style="font-size:20px;padding:8px 16px;margin-bottom:10px;">${rate>0?rate.toFixed(1)+'%':'—'}</div>
+      <div style="font-size:11px;color:var(--text3);margin-bottom:4px;">原価</div>
+      <div style="font-size:16px;font-weight:700;margin-bottom:8px;">¥${fmt(cost,0)}</div>
+      <div style="font-size:11px;color:var(--text3);margin-bottom:4px;">粗利</div>
+      <div style="font-size:16px;font-weight:700;color:${gross>=0?'var(--green)':'var(--red)'};">¥${fmt(gross,0)}</div>
+    </div>`;
+  }
+
+  const winner = ar < br ? 'A案が原価率で有利 👑' : ar > br ? 'B案が原価率で有利 👑' : '原価率は同じ！';
+  document.getElementById('cmp-result').innerHTML = `
+    <div class="compare-grid" style="margin-bottom:12px;">
+      ${col(a,ac,ar,ag)}
+      ${col(b,bc,br,bg)}
+    </div>
+    <div style="background:var(--pink-light);border-radius:14px;padding:14px;text-align:center;">
+      <div style="font-size:14px;font-weight:700;color:var(--pink-dark);">${winner}</div>
+      <div style="font-size:12px;color:#C05070;margin-top:4px;">原価率差：${Math.abs(ar-br).toFixed(1)}%</div>
+    </div>
+  `;
+}
+
+// ===== INIT =====
+renderMaster();
+</script>
+</body>
+</html>
